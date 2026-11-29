@@ -1,0 +1,247 @@
+package yourmod.content;
+
+import arc.graphics.Color;
+import mindustry.content.Fx;
+import mindustry.entities.bullet.*;
+import mindustry.entities.pattern.ShootAlternate;
+import mindustry.entities.pattern.ShootSpread;
+import mindustry.gen.*;
+import mindustry.graphics.Pal;
+import mindustry.type.UnitType;
+import mindustry.type.Weapon;
+
+public class ModUnits {
+    public static UnitType type1, type2, glavenus, rama, cataclysm;
+
+    public static void load() {
+        
+        // ==========================================
+        // 1 УРОВЕНЬ: "Тип 1"
+        // Счетверённый пробивающий лазер, высокий потенциал против толпы Т1
+        // ==========================================
+        type1 = new UnitType("type-1") {{
+            constructor = MechUnit::create; // Наземный мех (для летающего замени на UnitEntity::create и flying = true)
+            speed = 0.65f;
+            hitSize = 9f;
+            health = 480f; // Усиленное ХП, чтобы держать 3-4 ванильных Т1
+            armor = 3f;
+
+            weapons.add(new Weapon("quad-laser") {{
+                reload = 18f; // ~3.3 выстрела в секунду
+                x = 0f;
+                y = 2f;
+                mirror = false;
+                shoot = new ShootSpread(4, 4f); // 4 луча с небольшим разбросом (веер)
+                
+                bullet = new LaserBulletType(14f) {{ // Урон одного луча (итого 56 за залп)
+                    length = 110f;
+                    width = 6f;
+                    pierce = true;
+                    pierceCap = 3; // Пробивает до 3 целей
+                    colors = new Color[]{Pal.lancerLaser.cpy().a(0.4f), Pal.lancerLaser, Color.white};
+                    hitEffect = Fx.hitLancer;
+                }};
+            }});
+        }};
+
+        // ==========================================
+        // 2 УРОВЕНЬ: "Тип 2"
+        // Медленная тяжелая осколочная ракета (взрыв по таймеру или при попадании)
+        // ==========================================
+        type2 = new UnitType("type-2") {{
+            constructor = MechUnit::create;
+            speed = 0.5f;
+            hitSize = 13f;
+            health = 950f;
+            armor = 6f;
+
+            // Осколки ракеты
+            BulletType shrapnel = new BasicBulletType(6.5f, 18f) {{
+                lifetime = 18f;
+                width = 5f;
+                height = 8f;
+                pierce = true;
+                pierceCap = 2;
+                frontColor = Color.white;
+                backColor = Pal.bulletYellowBack;
+            }};
+
+            weapons.add(new Weapon("heavy-frag-launcher") {{
+                reload = 95f;
+                x = 0f;
+                y = 0f;
+                mirror = false;
+                shootSound = Sounds.missileLarge;
+
+                bullet = new MissileBulletType(2.2f, 65f) {{ // Медленная ракета
+                    lifetime = 75f; // Взорвется сама через 1.25 сек, если не долетит
+                    width = 12f;
+                    height = 16f;
+                    homingPower = 0.03f; // Слабая доводка
+                    splashDamage = 45f;
+                    splashDamageRadius = 28f;
+                    
+                    // Разлет осколков И при попадании, И при истечении времени жизни
+                    fragBullets = 10;
+                    fragBullet = shrapnel;
+                    fragRandomSpread = 360f; // Во все стороны
+                    despawnHit = true; // Гарантирует срабатывание fragBullets при исчезновении по таймеру
+                }};
+            }});
+        }};
+
+        // ==========================================
+        // 3 УРОВЕНЬ: "Главенус"
+        // Заряжаемый выстрел -> распад на 4 снаряда с бесконечным пробитием в форме "X"
+        // ==========================================
+        glavenus = new UnitType("glavenus") {{
+            constructor = MechUnit::create;
+            speed = 0.45f;
+            hitSize = 18f;
+            health = 2400f;
+            armor = 9f;
+
+            // Вторичные X-снаряды с бесконечным пробитием
+            BulletType xShard = new BasicBulletType(5f, 45f) {{
+                lifetime = 14f; // Летят недалеко (~70 пикселей)
+                width = 7f;
+                height = 14f;
+                pierce = true;
+                pierceBuilding = true;
+                pierceCap = -1; // Бесконечное пробитие
+                frontColor = Color.white;
+                backColor = Pal.meltdownHit;
+                trailColor = Pal.meltdownHit;
+                trailLength = 5;
+            }};
+
+            weapons.add(new Weapon("glavenus-cannon") {{
+                reload = 130f;
+                x = 0f;
+                y = 2f;
+                mirror = false;
+                chargeSound = Sounds.lasercharge2;
+                shootSound = Sounds.plasmaboom;
+                
+                // Механика зарядки перед выстрелом
+                shoot.firstShotDelay = 45f; // 0.75 сек зарядки
+
+                bullet = new BasicBulletType(4.5f, 140f) {{
+                    lifetime = 55f;
+                    width = 14f;
+                    height = 18f;
+                    chargeEffect = Fx.lancerLaserCharge;
+                    
+                    // Распад строго на 4 снаряда в форме буквы X (углы 45, 135, 225, 315)
+                    fragBullets = 4;
+                    fragBullet = xShard;
+                    fragAngle = 45f;        // Сдвиг первого снаряда на 45 градусов
+                    fragSpread = 90f;       // Шаг между снарядами 90 градусов (45, 135, 225, 315)
+                    fragRandomSpread = 0f;  // Убираем случайность для четкой формы X
+                    despawnHit = false;     // Распадается именно при попадании (если нужно и в конце полета - поставь true)
+                }};
+            }});
+        }};
+
+        // ==========================================
+        // 4 УРОВЕНЬ: "Рама"
+        // Дальний быстрый снаряд -> 4 стороны -> каждый на 3 (право, центр, лево)
+        // ==========================================
+        rama = new UnitType("rama") {{
+            constructor = MechUnit::create;
+            speed = 0.4f;
+            hitSize = 24f;
+            health = 7500f;
+            armor = 12f;
+
+            // 2-я ступень: финальные осколки (лево, центр, право)
+            BulletType stage2Bullet = new BasicBulletType(6f, 40f) {{
+                lifetime = 22f;
+                width = 6f;
+                height = 12f;
+                pierce = true;
+                pierceCap = 2;
+                frontColor = Color.white;
+                backColor = Pal.surge;
+            }};
+
+            // 1-я ступень: разлетается на 4 стороны, затем делится на 3
+            BulletType stage1Bullet = new BasicBulletType(5.5f, 75f) {{
+                lifetime = 18f;
+                width = 9f;
+                height = 14f;
+                frontColor = Color.white;
+                backColor = Pal.surge;
+
+                // Деление на 3: немного вправо (-15°), центр (0°), немного влево (+15°)
+                fragBullets = 3;
+                fragBullet = stage2Bullet;
+                fragSpread = 15f;      // Угол между снарядами
+                fragAngle = 0f;        // Центрировано по направлению полета
+                fragRandomSpread = 0f; // Строгая геометрия
+                despawnHit = true;     // Делится и при попадании, и в конце полета
+            }};
+
+            weapons.add(new Weapon("rama-accelerator") {{
+                reload = 160f;
+                x = 0f;
+                y = 4f;
+                mirror = false;
+                shoot.firstShotDelay = 50f;
+                shootSound = Sounds.railgun;
+
+                // Основной быстрый дальний снаряд
+                bullet = new BasicBulletType(9f, 220f) {{
+                    lifetime = 42f; // Дальность ~378 (около 47 блоков)
+                    width = 14f;
+                    height = 24f;
+                    trailLength = 8;
+                    trailWidth = 3f;
+                    trailColor = Pal.surge;
+
+                    // Распад на 4 стороны (0, 90, 180, 270 градусов)
+                    fragBullets = 4;
+                    fragBullet = stage1Bullet;
+                    fragSpread = 90f;
+                    fragAngle = 0f;
+                    fragRandomSpread = 0f;
+                    despawnHit = true;
+                }};
+            }});
+        }};
+
+        // ==========================================
+        // 5 УРОВЕНЬ: "Катаклизм"
+        // Тяжелая броня, 2 рельсотрона по бокам, поочередная стрельба
+        // ==========================================
+        cataclysm = new UnitType("cataclysm") {{
+            constructor = MechUnit::create;
+            speed = 0.32f;
+            hitSize = 34f;
+            health = 22000f;
+            armor = 20f; // Очень тяжелая броня
+
+            weapons.add(new Weapon("cataclysm-railgun") {{
+                reload = 55f; // Перезарядка каждого ствола
+                x = 18f;      // Вынесены далеко по бокам корпуса
+                y = 2f;
+                mirror = true; // Создает парное оружие слева и справа
+                alternate = true; // Стреляют строго поочередно!
+                recoil = 4f;
+                shake = 4f;
+                shootSound = Sounds.railgun;
+
+                bullet = new RailBulletType() {{
+                    length = 360f; // Дальность рельсотрона
+                    damage = 450f;
+                    pierceDamageFactor = 0.85f; // Теряет лишь 15% урона за каждую пробитую цель
+                    shootEffect = Fx.railShoot;
+                    hitEffect = Fx.railHit;
+                    pierceEffect = Fx.railHit;
+                    pointEffect = Fx.railTrail;
+                    pointEffectSpace = 20f;
+                }};
+            }});
+        }};
+    }
+}
