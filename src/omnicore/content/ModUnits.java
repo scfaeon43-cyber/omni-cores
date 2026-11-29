@@ -66,7 +66,7 @@ public class ModUnits {
 
                 shoot = new ShootSpread() {{
                     shots = 20;
-                    spread = 10f;
+                    spread = 1f;
                 }};
 
                 bullet = new BasicBulletType(8.5f, 12f) {{
@@ -87,7 +87,7 @@ public class ModUnits {
 
                     // Распадается на 3 небольшие молнии в финале полёта
                     lightning = 10;
-                    lightningLength = 50;
+                    lightningLength = 5;
                     lightningDamage = 10f;
                     lightningColor = Color.valueOf("52ff6e");
 
