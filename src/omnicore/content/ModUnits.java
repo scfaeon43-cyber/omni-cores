@@ -25,7 +25,7 @@ public class ModUnits {
         // ==========================================
         proton = new UnitType("proton") {{
             envEnabled=Env.any;
-            envDisableg=0;
+            envDisabled=0;
             fogRadius=25f;
             localizedName = "Протон";
             description = "Экспериментальный командный корабль НИИ. Оснащён генератором силового поля, импульсным ремкомплектом и четырёхканальным дугомётом, разгоняющим темп стрельбы при непрерывном огне.";
