@@ -14,6 +14,7 @@ import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.type.*;
 import omnicore.*;
+import mindustry.dabuy orld.meta.*;
 
 public class ModUnits {
     public static UnitType proton;
@@ -23,6 +24,9 @@ public class ModUnits {
         // 1. ПРОТОН (Командный корабль ядра "Горизонт")
         // ==========================================
         proton = new UnitType("proton") {{
+            envEnabled=Env.any;
+            envDisableg=0;
+            fogRadius=25f;
             localizedName = "Протон";
             description = "Экспериментальный командный корабль НИИ. Оснащён генератором силового поля, импульсным ремкомплектом и четырёхканальным дугомётом, разгоняющим темп стрельбы при непрерывном огне.";
             constructor = UnitEntity::create;
