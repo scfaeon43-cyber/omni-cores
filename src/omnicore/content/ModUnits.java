@@ -14,7 +14,7 @@ import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.type.*;
 import omnicore.*;
-import mindustry.dabuy orld.meta.*;
+import mindustry.world.meta.*;
 
 public class ModUnits {
     public static UnitType proton;
